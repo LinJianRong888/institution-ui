@@ -7,6 +7,7 @@ import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card'
 import { Field, Input, Select, Textarea } from '@/shared/ui/fields'
+import { Skeleton } from '@/shared/ui/skeleton'
 import { useAgentFiltersStore } from '@/stores/agent-filters-store'
 
 const emptyForm: AgentFormValues = {
@@ -32,16 +33,14 @@ function buildForm(agent: Agent): AgentFormValues {
 }
 
 export function AgentsPage() {
-  const filters = useAgentFiltersStore((state) => ({
-    search: state.search,
-    status: state.status,
-    region: state.region,
-    sortBy: state.sortBy,
-  }))
+  const search = useAgentFiltersStore((state) => state.search)
+  const status = useAgentFiltersStore((state) => state.status)
+  const region = useAgentFiltersStore((state) => state.region)
+  const sortBy = useAgentFiltersStore((state) => state.sortBy)
   const setFilter = useAgentFiltersStore((state) => state.setFilter)
   const resetFilters = useAgentFiltersStore((state) => state.reset)
 
-  const agentListQuery = useAgentListQuery(filters)
+  const agentListQuery = useAgentListQuery({ search, status, region, sortBy })
   const [selectedAgentId, setSelectedAgentId] = useState<number | null>(null)
   const agentDetailQuery = useAgentDetailQuery(selectedAgentId)
   const updateAgentMutation = useUpdateAgentMutation()
@@ -61,7 +60,40 @@ export function AgentsPage() {
   }, [agentDetailQuery.data])
 
   if (!agentListQuery.data) {
-    return <div className="p-6 text-sm text-slate-400">正在加载业务员列表...</div>
+    return (
+      <div className="grid gap-6 2xl:grid-cols-[1.35fr_0.85fr] animate-fade-in">
+        <div className="space-y-6">
+          <Card className="rounded-[28px]">
+            <CardHeader>
+              <Skeleton className="h-7 w-36" />
+              <Skeleton className="mt-1 h-4 w-72" />
+            </CardHeader>
+            <CardContent className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="flex flex-col gap-2">
+                  <Skeleton className="h-4 w-12" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+          <Card className="rounded-[28px]">
+            <CardContent className="p-0">
+              <Skeleton className="h-[400px] w-full" />
+            </CardContent>
+          </Card>
+        </div>
+        <Card className="rounded-[28px]">
+          <CardHeader>
+            <Skeleton className="h-7 w-40" />
+            <Skeleton className="mt-1 h-4 w-64" />
+          </CardHeader>
+          <CardContent>
+            <Skeleton className="h-60 w-full" />
+          </CardContent>
+        </Card>
+      </div>
+    )
   }
 
   const selectedAgent = agentDetailQuery.data
@@ -81,14 +113,14 @@ export function AgentsPage() {
                 <Input
                   className="pl-9"
                   placeholder="姓名 / 手机 / 执照号"
-                  value={filters.search}
+                  value={search}
                   onChange={(event) => setFilter('search', event.target.value)}
                 />
               </div>
             </Field>
 
             <Field label="状态">
-              <Select value={filters.status} onChange={(event) => setFilter('status', event.target.value as typeof filters.status)}>
+              <Select value={status} onChange={(event) => setFilter('status', event.target.value as typeof status)}>
                 <option value="all">全部</option>
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
@@ -96,7 +128,7 @@ export function AgentsPage() {
             </Field>
 
             <Field label="区域">
-              <Select value={filters.region} onChange={(event) => setFilter('region', event.target.value)}>
+              <Select value={region} onChange={(event) => setFilter('region', event.target.value)}>
                 <option value="all">全部区域</option>
                 {agentListQuery.data.availableRegions.map((region) => (
                   <option key={region} value={region}>
@@ -107,7 +139,7 @@ export function AgentsPage() {
             </Field>
 
             <Field label="排序">
-              <Select value={filters.sortBy} onChange={(event) => setFilter('sortBy', event.target.value as typeof filters.sortBy)}>
+              <Select value={sortBy} onChange={(event) => setFilter('sortBy', event.target.value as typeof sortBy)}>
                 <option value="sales">按成交金额</option>
                 <option value="orders">按订单数</option>
                 <option value="customers">按客户数</option>
@@ -136,35 +168,45 @@ export function AgentsPage() {
                 </tr>
               </thead>
               <tbody>
-                {agentListQuery.data.items.map((agent) => (
-                  <tr
-                    key={agent.id}
-                    className={`cursor-pointer border-t border-slate-800/70 transition hover:bg-slate-900/35 ${selectedAgentId === agent.id ? 'bg-cyan-300/6' : ''}`}
-                    onClick={() => setSelectedAgentId(agent.id)}
-                  >
-                    <td className="px-5 py-4">
-                      <div className="font-medium text-white">{agent.name}</div>
-                      <div className="mt-1 text-xs text-slate-500">{agent.mobile} · {agent.licenseNumber}</div>
-                    </td>
-                    <td className="px-5 py-4 text-slate-300">{agent.region}</td>
-                    <td className="px-5 py-4">
-                      <Badge tone={agent.status === 'active' ? 'success' : 'warning'}>
-                        {agent.status}
-                      </Badge>
-                    </td>
-                    <td className="px-5 py-4 font-medium text-cyan-100">{formatCurrency(agent.salesAmount)}</td>
-                    <td className="px-5 py-4 text-slate-300">{formatNumber(agent.orderCount)}</td>
-                    <td className="px-5 py-4 text-slate-300">{formatNumber(agent.customerCount)}</td>
-                    <td className="px-5 py-4 text-slate-400">{new Date(agent.lastActiveAt).toLocaleString('zh-CN')}</td>
-                  </tr>
-                ))}
+                {agentListQuery.data.items.map((agent) => {
+                  const isActive = selectedAgentId === agent.id
+                  return (
+                    <tr
+                      key={agent.id}
+                      className={`cursor-pointer border-t border-slate-800/70 transition-all duration-150 hover:bg-slate-900/50 ${
+                        isActive ? 'bg-cyan-300/6 ring-1 ring-inset ring-cyan-300/10' : ''
+                      }`}
+                      onClick={() => setSelectedAgentId(agent.id)}
+                    >
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-2">
+                          <span className={`h-2 w-2 rounded-full flex-shrink-0 ${agent.status === 'active' ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+                          <div>
+                            <div className="font-medium text-white">{agent.name}</div>
+                            <div className="mt-1 text-xs text-slate-500">{agent.mobile} · {agent.licenseNumber}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-4 text-slate-300">{agent.region}</td>
+                      <td className="px-5 py-4">
+                        <Badge tone={agent.status === 'active' ? 'success' : 'warning'}>
+                          {agent.status}
+                        </Badge>
+                      </td>
+                      <td className="px-5 py-4 font-medium text-cyan-100">{formatCurrency(agent.salesAmount)}</td>
+                      <td className="px-5 py-4 text-slate-300">{formatNumber(agent.orderCount)}</td>
+                      <td className="px-5 py-4 text-slate-300">{formatNumber(agent.customerCount)}</td>
+                      <td className="px-5 py-4 text-slate-400">{new Date(agent.lastActiveAt).toLocaleString('zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </CardContent>
         </Card>
       </div>
 
-      <Card className="rounded-[28px] border-cyan-300/10 bg-slate-950/55">
+      <Card className="rounded-[28px] border-cyan-300/10 bg-slate-950/55 sticky top-6 self-start">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-xl">
             <PencilLine className="h-5 w-5 text-cyan-200" />
@@ -173,21 +215,31 @@ export function AgentsPage() {
           <CardDescription>这里模拟了机构用户最核心的资料核对与状态调整动作。</CardDescription>
         </CardHeader>
         <CardContent>
-          {!selectedAgent ? (
-            <div className="flex h-60 items-center justify-center text-sm text-slate-500">
-              <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+          {!agentDetailQuery.data && selectedAgentId !== null ? (
+            <div className="flex h-40 items-center justify-center gap-2 text-sm text-slate-500">
+              <LoaderCircle className="h-4 w-4 animate-spin" />
               正在读取业务员详情...
+            </div>
+          ) : !selectedAgent ? (
+            <div className="flex h-40 items-center justify-center text-sm text-slate-500">
+              请从左侧列表选择一位 Agent 查看详情
             </div>
           ) : (
             <div className="space-y-5">
-              <div className="rounded-2xl border border-slate-700/70 bg-slate-900/60 p-4">
+              <div className="rounded-2xl border border-slate-700/70 bg-gradient-to-br from-slate-900/60 to-slate-900/30 p-4">
                 <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-lg font-semibold text-white">{selectedAgent.name}</p>
-                    <p className="mt-1 text-sm text-slate-400">{selectedAgent.region} · 最近活跃 {new Date(selectedAgent.lastActiveAt).toLocaleDateString('zh-CN')}</p>
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cyan-300/10 text-lg font-semibold text-cyan-200">
+                      {selectedAgent.name.charAt(0)}
+                    </div>
+                    <div>
+                      <p className="text-lg font-semibold text-white">{selectedAgent.name}</p>
+                      <p className="mt-0.5 text-sm text-slate-400">{selectedAgent.region}</p>
+                    </div>
                   </div>
                   <Button
                     variant={selectedAgent.status === 'active' ? 'secondary' : 'primary'}
+                    size="sm"
                     onClick={() => toggleStatusMutation.mutate(selectedAgent.id)}
                     disabled={toggleStatusMutation.isPending}
                   >
@@ -195,6 +247,7 @@ export function AgentsPage() {
                     切换为 {selectedAgent.status === 'active' ? 'inactive' : 'active'}
                   </Button>
                 </div>
+                <p className="mt-2 text-xs text-slate-500">最近活跃 {new Date(selectedAgent.lastActiveAt).toLocaleDateString('zh-CN')}</p>
                 <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
                   <div className="rounded-2xl border border-slate-700/70 bg-slate-950/50 p-3">
                     <p className="text-slate-500">成交金额</p>

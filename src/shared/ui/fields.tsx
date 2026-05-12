@@ -21,7 +21,7 @@ export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
       className={cn(
-        'rounded-xl border border-slate-700/70 bg-slate-950/60 px-3 py-2.5 text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-cyan-300/50 focus:ring-2 focus:ring-cyan-300/15',
+        'rounded-xl border border-slate-700/70 bg-slate-950/60 px-3 py-2.5 text-slate-100 outline-none transition-all duration-200 placeholder:text-slate-500 focus:border-cyan-300/50 focus:ring-2 focus:ring-cyan-300/15 focus:bg-slate-950/80',
         props.className,
       )}
       {...props}
@@ -33,7 +33,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select
       className={cn(
-        'rounded-xl border border-slate-700/70 bg-slate-950/60 px-3 py-2.5 text-slate-100 outline-none transition focus:border-cyan-300/50 focus:ring-2 focus:ring-cyan-300/15',
+        'rounded-xl border border-slate-700/70 bg-slate-950/60 px-3 py-2.5 text-slate-100 outline-none transition-all duration-200 focus:border-cyan-300/50 focus:ring-2 focus:ring-cyan-300/15',
         props.className,
       )}
       {...props}
@@ -45,7 +45,7 @@ export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return (
     <textarea
       className={cn(
-        'min-h-28 rounded-xl border border-slate-700/70 bg-slate-950/60 px-3 py-2.5 text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-cyan-300/50 focus:ring-2 focus:ring-cyan-300/15',
+        'min-h-28 rounded-xl border border-slate-700/70 bg-slate-950/60 px-3 py-2.5 text-slate-100 outline-none transition-all duration-200 placeholder:text-slate-500 focus:border-cyan-300/50 focus:ring-2 focus:ring-cyan-300/15',
         props.className,
       )}
       {...props}

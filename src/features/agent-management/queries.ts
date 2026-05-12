@@ -4,7 +4,7 @@ import { fetchAgentDetail, fetchAgentList, toggleAgentStatus, updateAgent } from
 
 export function useAgentListQuery(filters: AgentFilters) {
   return useQuery({
-    queryKey: ['agents', filters],
+    queryKey: ['agents', filters.search, filters.status, filters.region, filters.sortBy],
     queryFn: () => fetchAgentList(filters),
   })
 }
